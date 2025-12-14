@@ -1,0 +1,35 @@
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  ssl_cert:
+    file: ./secrets/ssl_cert.pem
+  ssl_key:
+    file: ./secrets/ssl_key.pem
+
+services:
+  nginx:
+    secrets:
+      - source: ssl_cert
+        target: /etc/nginx/ssl/cert.pem
+        mode: 0440
+      - source: ssl_key
+        target: /etc/nginx/ssl/key.pem
+        mode: 0440
+    environment:
+      - VIRTUAL_HOST=${APP_DOMAIN}
+      - LETSENCRYPT_HOST=${APP_DOMAIN}
+
+  php:
+    secrets:
+      - source: db_password
+        target: /run/secrets/db_password
+        mode: 0440
+    command: >
+      sh -c "php artisan optimize:clear &&
+             php-fpm"
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
